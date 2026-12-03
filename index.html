@@ -1891,11 +1891,37 @@ document.getElementById('short-message-copy').addEventListener('click', async ()
                 if (e.key === 'Escape' && !modal.classList.contains('hidden')) document.getElementById('modal-cancel').click();
             });
 
-            // Initial render
+// Initial render
             syncFormWithState();
             renderCriteriaForm();
             renderVerificationChecks();
             renderPreview();
+
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const pib = (params.get('pib') || '').trim();
+                const group = (params.get('group') || '').trim();
+                const course = (params.get('course') || '').trim();
+
+                const fillField = (id, val) => {
+                    if (!val) return;
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.value = val;
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                };
+
+                if (activeRole === 'student') {
+                    fillField('st_name', pib);
+                    fillField('st_group', group);
+                    fillField('st_discipline', course);
+                } else {
+                    fillField('tc_name', pib);
+                    fillField('tc_materialTitle', course);
+                }
+            } catch (err) {
+                console.warn('Не вдалося застосувати параметри URL:', err);
+            }
         }
 
         window.addEventListener('DOMContentLoaded', initApp);
