@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Декларація ШІ — бета</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.1/dist/umd/lucide.min.js"></script>
+    <!-- DOCX Library for generating real Word documents -->
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+
+    <script>
+        if (typeof tailwind !== 'undefined') tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['"Times New Roman"', 'Times', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.5);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(107, 114, 128, 0.8);
+        }
+
+        /* Print styles: друкується лише аркуш А4 (решта прихована через display:none, без порожніх сторінок) */
+        @media print {
+            header, #left-col, #toolbar, #app-footer, #validation-box, #confirm-modal, #toast { display: none !important; }
+            html, body { background: white !important; height: auto !important; }
+            main { padding: 0 !important; max-width: none !important; }
+            #right-col { position: static !important; }
+            #preview-wrap { padding: 0 !important; background: none !important; border: none !important; overflow: visible !important; }
+            #print-area {
+                box-shadow: none !important; border: none !important; margin: 0 !important;
+                max-width: none !important; min-height: 0 !important; width: 100% !important;
+                padding: 0 !important; background: white !important; color: black !important;
+            }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            thead { display: table-header-group; }
+            tr { break-inside: avoid; page-break-inside: avoid; }
+            @page { size: A4; margin: 20mm 10mm 20mm 30mm; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col font-sans">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div id="header-icon-box" class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0 transition-colors">
+                    <i data-lucide="file-check-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+                            Декларація ШІ
+                        </h1>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800" title="Бета-версія: застосунок перебуває в тестуванні">Бета</span>
+                        <span id="header-role-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                            Студент
+                        </span>                        
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+                                                Інструмент прозорого декларування використання штучного інтелекту
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="reset-btn" type="button" title="Очистити форму поточної ролі"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Очистити форму</span>
+                </button>
+
+<button id="theme-toggle" type="button"
+    aria-label="Увімкнути темну тему"
+    title="Увімкнути темну тему"
+    class="w-10 h-10 flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors">
+    <i data-lucide="moon" class="w-5 h-5"></i>
+</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Two-Column Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+            <!-- LEFT COLUMN: Constructor Controls -->
+            <div id="left-col" class="lg:col-span-6 space-y-6">
+
+                <!-- Role Switcher Banner -->
+                <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
+                        <div>
+                            <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Оберіть роль укладача декларації</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Чернетки для кожної ролі зберігаються окремо</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3" role="tablist" aria-label="Вибір ролі">
+                        <button type="button" id="role-btn-student" data-role="student"
+                            class="flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border-2 text-sm font-semibold transition-all">
+                            <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                            <span>Студент</span>
+                        </button>
+
+                        <button type="button" id="role-btn-teacher" data-role="teacher"
+                            class="flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border-2 text-sm font-semibold transition-all">
+                            <i data-lucide="book-open-check" class="w-4 h-4"></i>
+                            <span>Викладач</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Step 1: Dynamic Passport of Work / Material -->
+                <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+                    <div class="flex items-center gap-2.5 mb-5">
+                        <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 font-semibold text-sm flex items-center justify-center border border-indigo-100 dark:border-indigo-900">1</span>
+                        <h2 id="passport-heading" class="text-base font-semibold text-slate-900 dark:text-white">Паспорт навчальної роботи</h2>
+                    </div>
+
+                    <!-- STUDENT PASSPORT FIELDS -->
+                    <div id="passport-fields-student" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="st_name" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    ПІБ студента (автора) *
+                                </label>
+                                <input type="text" id="st_name" placeholder="Шевченко Тарас Григорович"
+                                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                            </div>
+
+                            <div>
+                                <label for="st_eduLevel" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Рівень вищої освіти
+                                </label>
+                                <select id="st_eduLevel"
+                                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                                    <option value="Бакалавр">Перший (бакалаврський)</option>
+                                    <option value="Магістр">Другий (магістерський)</option>
+                                    <option value="Доктор філософії">Третій (освітньо-науковий / PhD)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="st_program" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Освітня програма (назва ОП)
+                                </label>
+                                <input type="text" id="st_program" placeholder="Наприклад: Економіка підприємства"
+                                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                            </div>
+
+                            <div>
+                                <label for="st_specialty" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Спеціальність (код і назва)
+                                </label>
+                                <input type="text" id="st_specialty" placeholder="Наприклад: 051 Економіка"
+                                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="st_group" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Навчальна група (за потреби)
+                                </label>
+                                <input type="text" id="st_group" placeholder="Наприклад: ЕК-41"
+                                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                            </div>
+
+                            <div>
+                                <label for="st_workType" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Вид роботи
+                                </label>
+                                <select id="st_workType"
+                                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                                    <option value="Кваліфікаційна робота">Кваліфікаційна робота</option>
+                                    <option value="Курсова робота">Курсова робота</option>
+                                    <option value="Індивідуальне навчально-дослідне завдання (ІНДЗ)">Індивідуальне навчально-дослідне завдання (ІНДЗ)</option>
+                                    <option value="Реферат або есе">Реферат або есе</option>
+                                    <option value="Практична або лабораторна робота">Практична або лабораторна робота</option>
+                                    <option value="Презентація">Презентація</option>
+                                    <option value="Звіт з практики">Звіт з практики</option>
+<option value="Дисертація">Дисертація</option>
+                                    <option value="Стаття">Стаття</option>
+                                    <option value="Тези">Тези</option>
+                                    <option value="Інше">Інше</option>
+                                </select>
+                                <input type="text" id="st_customWorkType" placeholder="Вид роботи в родовому відмінку (напр.: курсового проєкту)"
+                                    class="hidden mt-2 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                            </div>
+                        </div>
+
+                                                <div>
+                            <label for="st_discipline" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                Освітній компонент (дисципліна)
+                            </label>
+                            <input type="text" id="st_discipline" placeholder="Наприклад: Економічна теорія"
+                                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                        </div>
+                        <div>
+                            <label for="st_workTitle" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                Назва роботи (тема) *
+                            </label>
+                            <textarea id="st_workTitle" rows="2" placeholder="Введіть повну назву роботи відповідно до завдання..."
+                                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition resize-none"></textarea>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="sm:col-span-2">
+                                <label for="st_supervisor" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                                                        Науковий керівник (необов’язково: ПІБ, науковий ступінь, вчене звання)
+                                </label>
+                                <input type="text" id="st_supervisor" placeholder="к.е.н., доц. Петренко Іван Васильович"
+                                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                            </div>
+
+                            <div>
+                                <label for="st_docDate" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Дата
+                                </label>
+                                <input type="date" id="st_docDate"
+                                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TEACHER PASSPORT FIELDS -->
+                    <div id="passport-fields-teacher" class="hidden space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="tc_name" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    ПІБ автора *
+                                </label>
+                                <input type="text" id="tc_name" placeholder="Коваленко Олена Петрівна"
+                                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                            </div>
+
+                            <div>
+                                <label for="tc_degree" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Науковий ступінь та вчене звання
+                                </label>
+                                <input type="text" id="tc_degree" placeholder="кандидат економічних наук, доцент"
+                                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="tc_position" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Посада
+                                </label>
+                                <input type="text" id="tc_position" placeholder="доцент"
+                                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                            </div>
+
+                            <div>
+                                <label for="tc_department" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Кафедра / структурний підрозділ
+                                </label>
+                                <input type="text" id="tc_department" placeholder="управління персоналом, економіки праці та економічної теорії"
+                                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="sm:col-span-2">
+                                <label for="tc_materialType" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Тип матеріалу
+                                </label>
+                                <select id="tc_materialType"
+                                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                                    <option value="Стаття">Стаття</option>
+                                    <option value="Тези">Тези</option>
+                                    <option value="Монографія">Монографія</option>
+                                    <option value="Навчальний посібник">Навчальний посібник</option>
+                                    <option value="Навчально-методичний посібник">Навчально-методичний посібник</option>
+                                    <option value="Дистанційний курс">Дистанційний курс</option>
+                                    <option value="Інше">Інше</option>
+                                </select>
+                                <input type="text" id="tc_customMaterialType" placeholder="Вид матеріалу в родовому відмінку (напр.: методичних рекомендацій)"
+                                    class="hidden mt-2 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                            </div>
+
+                            <div>
+                                <label for="tc_docDate" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                    Дата
+                                </label>
+                                <input type="date" id="tc_docDate"
+                                    class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="tc_materialTitle" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                                Назва матеріалу або дисципліни *
+                            </label>
+                            <textarea id="tc_materialTitle" rows="2" placeholder="Введіть повну назву навчально-методичного чи наукового матеріалу..."
+                                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition resize-none"></textarea>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Step 2: Neutral AI Usage Toggle -->
+                <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+                    <div class="flex items-center gap-2.5 mb-4">
+                        <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 font-semibold text-sm flex items-center justify-center border border-indigo-100 dark:border-indigo-900">2</span>
+                        <h2 class="text-base font-semibold text-slate-900 dark:text-white">Застосування систем штучного інтелекту</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <label id="mode-card-none" class="cursor-pointer flex items-start gap-3 p-4 rounded-xl border-2 transition-all">
+                            <input type="radio" name="aiUsageMode" value="none" class="mt-0.5 text-indigo-600 focus:ring-indigo-500">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-900 dark:text-white">Інструменти ШІ не застосовувалися</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Матеріал підготовлено повністю без залучення систем ШІ</div>
+                            </div>
+                        </label>
+
+                        <label id="mode-card-used" class="cursor-pointer flex items-start gap-3 p-4 rounded-xl border-2 transition-all">
+                            <input type="radio" name="aiUsageMode" value="used" class="mt-0.5 text-indigo-600 focus:ring-indigo-500">
+                            <div>
+                                <div class="text-sm font-semibold text-slate-900 dark:text-white">Інструменти ШІ застосовувалися</div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Фіксація конкретних напрямів, моделей ШІ та внеску автора</div>
+                            </div>
+                        </label>
+                    </div>
+                </section>
+
+                <!-- Step 3: 5 Unified Criteria Matrix -->
+                <section id="criteria-section" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm transition-all">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 font-semibold text-sm flex items-center justify-center border border-indigo-100 dark:border-indigo-900">3</span>
+                            <h2 class="text-base font-semibold text-slate-900 dark:text-white">Напрями застосування ШІ (5 критеріїв)</h2>
+                        </div>
+                        <span id="selected-count-badge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900">
+                            Обрано: 0
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">
+                        У кожному критерії оберіть відповідні дії, інструменти ШІ та локалізацію або явно позначте, що ШІ не використовувався.
+                    </p>
+
+                    <div id="criteria-list" class="space-y-4">
+                        <!-- Rendered dynamically via JS -->
+                    </div>
+                </section>
+
+                <!-- Step 4: Author assurances and responsibility -->
+                <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-3.5">
+                    <div class="flex items-center gap-2.5 mb-2">
+                        <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 font-semibold text-sm flex items-center justify-center border border-indigo-100 dark:border-indigo-900">4</span>
+                        <h2 class="text-base font-semibold text-slate-900 dark:text-white">Запевнення автора та відповідальність за результати роботи</h2>
+                    </div>
+
+                    <div id="verification-checks-container" class="space-y-3">
+                        <!-- Rendered dynamically per role -->
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- RIGHT COLUMN: Live A4 Preview & Export -->
+            <div id="right-col" class="lg:col-span-6 lg:sticky lg:top-24 space-y-4">
+
+                <!-- Action Toolbar -->
+                <div id="toolbar" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 px-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Попередній перегляд (А4)</span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="copy-btn" type="button"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 transition-colors">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            <span>Копіювати текст</span>
+                        </button>
+
+                        <button id="print-btn" type="button"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 transition-colors">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <span>Друк / PDF</span>
+                        </button>
+
+                        <button id="docx-btn" type="button"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">
+                            <i data-lucide="file-down" class="w-4 h-4"></i>
+                            <span>Завантажити .DOCX</span>
+                        </button>
+                    <button id="short-message-btn" type="button"
+    class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 transition-colors">
+    <i data-lucide="message-square-text" class="w-4 h-4"></i>
+    <span>Коротке повідомлення</span>
+</button>
+</div>
+                </div>
+
+                <!-- Short Message Output -->
+<div id="short-message-panel"
+    class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-indigo-200 dark:border-indigo-900 p-4 shadow-sm space-y-3">
+    <div class="flex items-center justify-between gap-2">
+        <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">
+            Коротке повідомлення про використання ШІ
+        </h3>
+        <button id="short-message-close" type="button"
+            class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200">
+            <span class="text-xl leading-none">×</span>
+        </button>
+    </div>
+    <textarea id="short-message-output" rows="5" readonly
+        class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-sm text-slate-700 dark:text-slate-200 resize-y"></textarea>
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+    За потреби відредагуйте згенерований текст або доповніть його необхідною інформацією.
+</p>
+    <div class="flex justify-end">
+        <button id="short-message-copy" type="button"
+            class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>Скопіювати повідомлення</span>
+        </button>
+    </div>
+</div>
+<!-- Paper Sheet Preview Container -->
+                <div id="validation-box" class="hidden rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3.5 text-xs text-amber-900 dark:text-amber-200"></div>
+
+                    <div id="preview-wrap" class="bg-slate-200/70 dark:bg-slate-900/60 p-3 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
+                    <div id="print-area" class="bg-white text-black shadow-md mx-auto w-full max-w-[210mm] min-h-[265mm] p-8 sm:p-11 rounded-sm font-serif text-[13.5px] leading-[1.45] transition-all">
+                        <div id="document-preview-content"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+<footer id="app-footer" class="border-t border-slate-200 dark:border-slate-800 mt-6 py-5 px-4 text-center text-xs text-slate-500 dark:text-slate-400 space-y-1">
+        <p>© 2026 · Автор і розробник: <strong class="font-semibold text-indigo-700 dark:text-indigo-300">Шаповалов Віталій Олегович</strong></p>
+        <details class="max-w-2xl mx-auto text-left pt-1">
+            <summary class="cursor-pointer text-center underline hover:text-indigo-600 dark:hover:text-indigo-300">Про застосунок</summary>
+            <div class="mt-3 space-y-3 leading-relaxed">
+                <p><strong>Декларація ШІ.</strong> Інструмент прозорого декларування використання штучного інтелекту.</p>
+                <p><strong>Призначення.</strong> «Декларація ШІ» допомагає здобувачам освіти та викладачам сформувати декларацію або коротке повідомлення про використання штучного інтелекту в академічній чи професійній роботі. Користувач заповнює поля форми, після чого система формує готовий текст, а для декларації також документ у форматі Word.</p>
+                <p><strong>Версія.</strong> Бета-версія (2026).</p>
+                <p><strong>Автор і розробник.</strong> Шаповалов Віталій Олегович. Задум, структура та логіка роботи застосунку, добір і остаточне редагування змісту, перевірка та тестування виконані автором.</p>
+                <p><strong>Використання штучного інтелекту.</strong> Під час розроблення застосунку використано ChatGPT (OpenAI), Google Gemini та Claude (Anthropic). ШІ застосовувався для створення програмного коду та підготовки чернеток текстових формулювань. Автор опрацював, перевірив, відредагував і затвердив отримані результати та відповідає за власні рішення щодо їх використання.</p>
+                <p><strong>Дані та приватність.</strong> Введені вами дані не надсилаються на сервер: чернетка зберігається лише у вашому браузері, а документ формується на вашому пристрої. Сторінка розміщена на GitHub Pages і завантажує шрифти та бібліотеки із зовнішніх джерел (Google Fonts, jsDelivr, Tailwind CDN). На спільному комп’ютері після роботи натисніть «Очистити форму».</p>
+                <p><strong>Важливо.</strong> Застосунок перебуває в тестуванні, тому можливі помилки. Обов’язково перевіряйте готовий документ перед поданням. Застосунок формує документ на основі закладених у нього шаблонів. Перед поданням перевірте його відповідність вимогам і рекомендаціям вашого закладу освіти.</p>
+                <p><strong>Відповідальність.</strong> Застосунок надається «як є», без гарантій. Користувач самостійно відповідає за зміст сформованого документа чи повідомлення, достовірність відомостей про використання ШІ та дотримання вимог свого закладу освіти. Тексти застосунку не є юридичною чи методичною консультацією. Автор не відповідає за наслідки використання сформованих текстів у межах, дозволених чинним законодавством.</p>
+                <p><strong>Використання та розповсюдження.</strong> Застосунком можна безкоштовно користуватися за наданим посиланням. Програмний код застосунку поширюється за ліцензією MIT, яка дозволяє його вільне використання, копіювання, зміну, адаптацію та подальше розповсюдження, зокрема в комерційних цілях. Під час поширення копій або істотних частин коду необхідно зберігати повідомлення про авторські права та текст ліцензії. Застосунок поширюється «як є», без гарантій. Сторонні бібліотеки (Tailwind CSS, Lucide, docx, шрифт Inter) використовуються відповідно до умов їхніх ліцензій.</p>
+                <p><strong>Зворотний зв’язок.</strong> Зауваження та пропозиції: <a href="mailto:declarations.ai@gmail.com" class="underline">declarations.ai@gmail.com</a></p>
+            </div>
+        </details>
+    </footer>
+
+    <!-- Custom Modal for Reset Confirmation -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div class="flex items-center gap-3 text-slate-800 dark:text-slate-100 mb-3">
+                <i data-lucide="rotate-ccw" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+                <h3 class="text-base font-bold">Очистити чернетку для поточної ролі?</h3>
+            </div>
+            <p id="modal-description" class="text-sm text-slate-600 dark:text-slate-400 mb-6">
+                Усі введені поля та обрані критерії для активної ролі будуть скинуті. Дані іншої ролі залишаться без змін.
+            </p>
+            <div class="flex justify-end gap-3">
+                <button id="modal-cancel" type="button"
+                    class="px-4 py-2 text-sm font-medium rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    Скасувати
+                </button>
+                <button id="modal-confirm" type="button"
+                    class="px-4 py-2 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition">
+                    Очистити
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 text-sm font-medium">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span id="toast-message">Повідомлення</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 5 єдиних критеріїв з окремими пресетами підказок для Студента та Викладача
+         */
+                const UNIVERSITY_NAME = 'Полтавський університет економіки і торгівлі';
+
+        const safeStorage = {
+            get(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } },
+            set(key, value) { try { window.localStorage.setItem(key, value); } catch (e) { /* сховище недоступне */ } }
+        };
+
+        function todayLocalISO() {
+            const d = new Date();
+            const p = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+        }
+
+        const CRITERIA_DEFINITIONS = [
+            {
+                id: 'planning', title: 'Планування та структура', subtitle: 'визначення задуму, мети, логіки та структури роботи',
+                subcategories: [
+                    { id: 'ideas', title: 'Генерування ідей, тем та напрямів роботи', actions: ['Генерування можливих тем і напрямів роботи', 'Пошук ідей для розкриття теми', 'Визначення можливих проблем і дослідницьких питань'] },
+                    { id: 'scope', title: 'Уточнення теми, проблеми та дослідницьких питань', actions: ['Уточнення формулювання та меж теми', 'Визначення або конкретизація дослідницької проблеми', 'Формулювання та уточнення дослідницьких питань', 'Перевірка відповідності теми, проблеми та змісту роботи'] },
+                    { id: 'goal', title: 'Формулювання мети та завдань роботи', actions: ['Формулювання або уточнення мети роботи', 'Формулювання та систематизація завдань роботи', 'Узгодження мети, завдань і змісту роботи', 'Формулювання дослідницьких гіпотез'] },
+                    { id: 'outline', title: 'Розроблення плану та структури роботи', actions: ['Розроблення попереднього плану роботи', 'Формування структури розділів і підрозділів', 'Визначення основних структурних елементів роботи', 'Перевірка відповідності структури меті та завданням'] },
+                    { id: 'sequence', title: 'Визначення логіки та послідовності викладу матеріалу', actions: ['Визначення послідовності розгляду питань', 'Встановлення логічних зв’язків між частинами роботи', 'Узгодження теоретичної та практичної частин', 'Перевірка цілісності й послідовності викладу'] },
+                    { id: 'information_base', title: 'Визначення інформаційної бази роботи', actions: ['Визначення типів необхідних інформаційних джерел', 'Пошук відповідних баз даних та інформаційних ресурсів', 'Формування пошукових запитів і добір ключових слів', 'Визначення необхідних статистичних і нормативних матеріалів'] }
+                ]
+            },
+            {
+                id: 'text_style', title: 'Робота з текстом та стилем', subtitle: 'пошук, опрацювання, створення та вдосконалення текстових матеріалів',
+                subcategories: [
+                    { id: 'search', title: 'Пошук, відбір та опрацювання інформаційних матеріалів', actions: ['Пошук інформаційних матеріалів за заданою темою', 'Відбір релевантних джерел і матеріалів', 'Опрацювання змісту документів та виокремлення ключових положень', 'Визначення основних висновків опрацьованих матеріалів'] },
+                    { id: 'analysis', title: 'Аналіз, узагальнення та систематизація інформації', actions: ['Узагальнення інформації з кількох джерел', 'Порівняння підходів, позицій і результатів', 'Класифікація та систематизація інформації', 'Виявлення спільних рис, відмінностей і тенденцій'] },
+                    { id: 'generation', title: 'Генерування та доопрацювання тексту', actions: ['Створення чернеток окремих фрагментів тексту', 'Підготовка формулювань тез, пояснень або висновків', 'Розширення, скорочення або переформулювання тексту', 'Підготовка варіантів текстових фрагментів для подальшого авторського опрацювання'] },
+                    { id: 'editing', title: 'Редагування та вдосконалення тексту', actions: ['Перевірка орфографії, граматики та пунктуації', 'Усунення повторів, мовних і стилістичних помилок', 'Покращення читабельності та стилістичної цілісності тексту', 'Уточнення та уніфікація термінології'] },
+                    { id: 'argumentation', title: 'Формування та вдосконалення аргументації', actions: ['Розроблення або уточнення аргументів', 'Перевірка логічної послідовності аргументації', 'Виявлення суперечностей і слабких місць у міркуваннях', 'Узгодження аргументів із висновками'] }
+                ]
+            },
+            {
+                id: 'translation', title: 'Переклад матеріалів', subtitle: 'переклад, редагування та адаптація текстових і мультимедійних матеріалів',
+                subcategories: [
+                    { id: 'text_translation', title: 'Переклад текстових матеріалів', actions: ['Переклад окремих слів, словосполучень і речень', 'Переклад фрагментів документів або повних текстів', 'Переклад наукових, навчальних і фахових матеріалів'] },
+                    { id: 'translation_editing', title: 'Редагування та вдосконалення перекладу', actions: ['Перевірка точності перекладу', 'Уточнення перекладу фахової термінології', 'Редагування перекладу зі збереженням змісту оригіналу'] },
+                    { id: 'adaptation', title: 'Адаптація перекладу', actions: ['Адаптація перекладу до академічного або професійного стилю', 'Урахування контексту та особливостей цільової аудиторії', 'Узгодження термінології та стилістики перекладеного матеріалу'] },
+                    { id: 'media_translation', title: 'Переклад мультимедійних матеріалів', actions: ['Переклад тексту на зображеннях, схемах та ілюстраціях', 'Переклад субтитрів і аудіовізуальних матеріалів', 'Переклад текстових елементів презентацій'] }
+                ]
+            },
+            {
+                id: 'data_code', title: 'Обробка даних / Код', subtitle: 'підготовка, аналіз даних, розрахунки та програмний код',
+                subcategories: [
+                    { id: 'cleaning', title: 'Обробка та очищення даних', actions: ['Перевірка повноти та коректності наборів даних', 'Виявлення помилок, пропусків і дублікатів', 'Структурування та впорядкування даних', 'Перетворення даних з одного формату в інший'] },
+                    { id: 'data_analysis', title: 'Аналіз даних і виконання розрахунків', actions: ['Виконання математичних і статистичних розрахунків', 'Розрахунок економічних і фінансових показників', 'Виявлення тенденцій і взаємозв’язків у даних', 'Допомога в інтерпретації результатів аналізу'] },
+                    { id: 'formulas', title: 'Розроблення та перевірка формул і алгоритмів', actions: ['Розроблення або уточнення розрахункових формул', 'Побудова алгоритмів опрацювання інформації', 'Перевірка коректності формул та алгоритмів', 'Виявлення та виправлення помилок у формулах'] },
+                    { id: 'coding', title: 'Написання, редагування та налагодження програмного коду', actions: ['Генерування програмного коду', 'Редагування та оптимізація наявного коду', 'Пошук і виправлення помилок у коді', 'Тестування працездатності програмного коду'] },
+                    { id: 'automation', title: 'Автоматизація опрацювання даних і виконання завдань', actions: ['Створення макросів і скриптів', 'Автоматизація повторюваних розрахунків', 'Автоматизоване формування звітів і таблиць', 'Автоматизація типових операцій з опрацювання даних'] }
+                ]
+            },
+            {
+                id: 'visual_media', title: 'Візуалізація / Медіа', subtitle: 'створення та опрацювання графічних, табличних, аудіо- й відеоматеріалів',
+                subcategories: [
+                    { id: 'graphics', title: 'Створення та опрацювання графічних матеріалів', actions: ['Створення зображень та ілюстрацій', 'Розроблення схем, діаграм і моделей', 'Редагування графічних матеріалів та окремих елементів', 'Адаптація графічних матеріалів до потреб роботи'] },
+                    { id: 'tables_charts', title: 'Створення та оформлення таблиць і діаграм', actions: ['Створення або структурування таблиць', 'Побудова діаграм і графіків', 'Вибір способу візуального представлення даних', 'Удосконалення оформлення таблиць і діаграм'] },
+                    { id: 'presentations', title: 'Створення та оформлення презентацій', actions: ['Розроблення структури та послідовності слайдів', 'Підготовка текстового або графічного наповнення слайдів', 'Розроблення дизайну презентації', 'Редагування та вдосконалення презентаційних матеріалів'] },
+                    { id: 'audio', title: 'Створення та опрацювання аудіоматеріалів', actions: ['Перетворення тексту на аудіо або мовлення на текст', 'Створення аудіоматеріалів', 'Редагування, очищення або покращення якості аудіо', 'Опрацювання звукового супроводу'] },
+                    { id: 'video', title: 'Створення та опрацювання відеоматеріалів', actions: ['Створення відео на основі тексту або зображень', 'Монтаж і редагування відеофрагментів', 'Створення та редагування субтитрів', 'Підготовка відеоматеріалів для навчальних або дослідницьких цілей'] }
+                ]
+            }
+        ];
+
+        const AI_TOOLS_LIST = [
+            'ChatGPT', 'Google Gemini', 'Claude', 'Microsoft Copilot', 'DeepSeek', 'Grok', 'Perplexity',
+            'Meta AI', 'Mistral Le Chat', 'Qwen', 'DeepL', 'Grammarly', 'NotebookLM', 'Canva', 'Gamma',
+            'Midjourney', 'Adobe Firefly', 'GitHub Copilot', 'Cursor', 'CapCut', 'ElevenLabs',
+            'Synthesia', 'Runway', 'Suno'
+        ];
+
+        const USAGE_NATURES_LIST = [
+            'Пошук ідей та орієнтація в темі',
+            'Редагування та шліфування власного тексту',
+            'Створення чернетки / каркасу з подальшою авторською переробкою',
+            'Генерація окремого елемента (схеми, формули, коду, слайду)'
+        ];
+
+        const STORAGE_KEYS = {
+            activeRole: 'ai_decl_active_role_v2',
+            student: 'ai_decl_draft_student_v2',
+            teacher: 'ai_decl_draft_teacher_v2',
+            theme: 'ai_decl_theme_v2'
+        };
+
+        /**
+         * Початковий стан чернетки для конкретної ролі
+         */
+        function getDefaultRoleState(role) {
+            const today = todayLocalISO();
+            const criteria = {};
+            CRITERIA_DEFINITIONS.forEach((c, index) => {
+                criteria[c.id] = {
+                    usage: '',
+                    selectedActions: [],
+                    customActions: [],
+                    tools: [],
+                    customTool: '',
+                    location: '',
+                    activeSubcategory: c.subcategories[0].id,
+                    expanded: index === 0
+                };
+            });
+
+            if (role === 'student') {
+                return {
+                    st_name: '',
+                    st_eduLevel: 'Бакалавр',
+                    st_program: '',
+                    st_specialty: '',
+                    st_group: '',
+st_workType: 'Кваліфікаційна робота',
+                    st_customWorkType: '',
+                    st_workTitle: '',
+                    st_discipline: '',
+                    st_supervisor: '',
+                    st_docDate: today,
+                    aiUsageMode: 'used',
+                    criteria
+                };
+            } else {
+                return {
+                    tc_name: '',
+                    tc_degree: '',
+                    tc_position: '',
+                    tc_department: '',
+                    tc_materialType: 'Стаття',
+                    tc_customMaterialType: '',
+                    tc_materialTitle: '',
+                    tc_docDate: today,
+                    aiUsageMode: 'used',
+                    criteria
+                };
+            }
+        }
+
+        let activeRole = safeStorage.get(STORAGE_KEYS.activeRole) || 'student';
+        if (!['student', 'teacher'].includes(activeRole)) activeRole = 'student';
+        let drafts = {
+            student: loadRoleState('student'),
+            teacher: loadRoleState('teacher')
+        };
+
+        function loadRoleState(role) {
+            try {
+                const raw = safeStorage.get(STORAGE_KEYS[role]);
+                const def = getDefaultRoleState(role);
+                if (!raw) return def;
+                const parsed = JSON.parse(raw);
+                const merged = { ...def, ...parsed };
+                // Дата, яку користувач не змінював вручну, завжди оновлюється до сьогоднішньої
+                if (!parsed.docDateManual) { const dk = role === 'student' ? 'st_docDate' : 'tc_docDate'; merged[dk] = def[dk]; }
+                merged.criteria = {};
+                CRITERIA_DEFINITIONS.forEach((criterion, index) => {
+                    const old = (parsed.criteria || {})[criterion.id] || {};
+                    const base = def.criteria[criterion.id];
+                    // Перенесення даних зі старої версії: опис стає власною дією, інструмент зберігається.
+                    const legacyActions = Array.isArray(old.selectedActions) ? old.selectedActions :
+                        (old.description && old.description.trim() ? [old.description.trim()] : []);
+                    let tools = Array.isArray(old.tools) ? old.tools :
+                        (old.checked && old.tool && old.tool !== 'Інший' ? [old.tool === 'Gemini' ? 'Google Gemini' : old.tool] : []);
+                    if (old.tool === 'Інший' && old.customTool && !tools.includes(old.customTool)) tools.push(old.customTool);
+                    merged.criteria[criterion.id] = {
+                        ...base,
+                        ...old,
+                        usage: old.usage || (old.checked ? 'used' : ''),
+                        selectedActions: legacyActions,
+                        customActions: Array.isArray(old.customActions) ? old.customActions : [],
+                        tools: [...new Set(tools.filter(Boolean))],
+                        activeSubcategory: criterion.subcategories.some(x => x.id === old.activeSubcategory) ? old.activeSubcategory : base.activeSubcategory,
+                        expanded: typeof old.expanded === 'boolean' ? old.expanded : index === 0
+                    };
+                });
+                return merged;
+            } catch (e) {
+                console.error(`Помилка завантаження стану (${role}):`, e);
+                return getDefaultRoleState(role);
+            }
+        }
+
+        function saveCurrentRoleState() {
+            try {
+                safeStorage.set(STORAGE_KEYS.activeRole, activeRole);
+                safeStorage.set(STORAGE_KEYS[activeRole], JSON.stringify(drafts[activeRole]));
+            } catch (e) {
+                console.error('Помилка збереження в localStorage:', e);
+            }
+        }
+
+        function getCurrentState() {
+            return drafts[activeRole];
+        }
+
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            msgEl.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+function initTheme() {
+    const savedTheme = safeStorage.get(STORAGE_KEYS.theme);
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const themeToggle = document.getElementById('theme-toggle');
+
+    function updateThemeButton(isDark) {
+        const label = isDark
+            ? 'Увімкнути світлу тему'
+            : 'Увімкнути темну тему';
+
+        themeToggle.setAttribute('aria-label', label);
+        themeToggle.setAttribute('title', label);
+
+themeToggle.innerHTML = `
+    <span class="${!isDark ? 'text-amber-500' : 'text-slate-400'} text-lg" aria-hidden="true">☀</span>
+    <span class="${isDark ? 'text-sky-400' : 'text-slate-400'} text-lg" aria-hidden="true">☾</span>
+`;
+    }
+
+    const isDark = savedTheme === 'dark' || (!savedTheme && prefersDark);
+    document.documentElement.classList.toggle('dark', isDark);
+    updateThemeButton(isDark);
+
+    themeToggle.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        safeStorage.set(STORAGE_KEYS.theme, isDark ? 'dark' : 'light');
+        updateThemeButton(isDark);
+    });
+}
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatDateUkrainian(isoDate) {
+            if (!isoDate) return '«___» ____________ 202_ р.';
+            const parts = isoDate.split('-');
+            if (parts.length !== 3) return isoDate;
+            return `${parts[2]}.${parts[1]}.${parts[0]} р.`;
+        }
+
+        /**
+         * Допоміжні мовні функції для формування підзаголовка та преамбули декларації
+         */
+        function getEduLevelSubtitle(level) {
+            if (level === 'Бакалавр') return 'здобувача першого (бакалаврського) рівня вищої освіти';
+            if (level === 'Магістр') return 'здобувача другого (магістерського) рівня вищої освіти';
+            if (level === 'Доктор філософії') return 'здобувача третього (освітньо-наукового) рівня вищої освіти';
+            return 'здобувача вищої освіти';
+        }
+
+function getWorkTypeGenitive(workType) {
+            if (workType === 'Інше') {
+                return (drafts.student.st_customWorkType || '').trim() || 'роботи';
+            }
+            const map = {
+                'Кваліфікаційна робота': 'кваліфікаційної роботи',
+                'Курсова робота': 'курсової роботи',
+                'Індивідуальне навчально-дослідне завдання (ІНДЗ)': 'індивідуального навчально-дослідного завдання (ІНДЗ)',
+                'Звіт з практики': 'звіту з практики',
+                'Реферат або есе': 'реферату / есе',
+                'Практична або лабораторна робота': 'практичної / лабораторної роботи',
+                'Презентація': 'презентації',
+                'Дисертація': 'дисертації',
+                'Стаття': 'статті',
+                'Тези': 'тез'
+            };
+            return map[workType] || workType || 'роботи';
+        }
+
+        function getTeacherWorkGenitive(matType) {
+            if (matType === 'Інше') {
+                return (drafts.teacher.tc_customMaterialType || '').trim() || 'матеріалу';
+            }
+            const map = {
+                'Стаття': 'статті',
+                'Тези': 'тез',
+                'Монографія': 'монографії',
+                'Підручник': 'підручника',
+                'Навчальний посібник': 'навчального посібника',
+                'Навчально-методичний посібник': 'навчально-методичного посібника',
+                'Дистанційний курс': 'дистанційного курсу'
+            };
+            return map[matType] || matType || 'матеріалу';
+        }
+
+        const WITHOUT_THEME_TYPES = ['Підручник', 'Навчальний посібник', 'Навчально-методичний посібник', 'Дистанційний курс', 'Монографія'];
+
+        /** Повертає частини фрази про тему: префікс («на тему:» або порожній) і очищену назву (без переносів рядків). */
+        function getTopicParts(typeLabel, rawTitle, isTeacher) {
+            const cleanTitle = (rawTitle || '').replace(/\s*[\r\n]+\s*/g, ' ').trim().replace(/^«+|»+$/g, '').trim();
+            const title = cleanTitle || '________________________________________________';
+            const currentCustom = isTeacher
+                ? (drafts.teacher.tc_customMaterialType || '').trim()
+                : (drafts.student.st_customWorkType || '').trim();
+            const effectiveType = typeLabel === 'Інше' ? currentCustom : typeLabel;
+                        const disc = isTeacher ? '' : (drafts.student.st_discipline || '').replace(/\s+/g, ' ').trim().replace(/^«+|»+$/g, '').trim();
+            const discPart = disc ? ` з освітнього компонента «${disc}»` : '';
+            const prefix = WITHOUT_THEME_TYPES.includes(effectiveType) ? '' : `${discPart} на тему:`;
+            return { prefix, title };
+        }
+
+        function buildTopicPhrase(typeLabel, rawTitle, isTeacher) {
+            const { prefix, title } = getTopicParts(typeLabel, rawTitle, isTeacher);
+            return `${prefix} «${title}»`;
+        }
+
+        function buildStudentSubtitleText(state) {
+            const levelText = getEduLevelSubtitle(state.st_eduLevel);
+            const prog = (state.st_program || '').trim();
+            const spec = (state.st_specialty || '').trim();
+            const group = (state.st_group || '').trim();
+
+            const progPart = prog ? `освітньої програми «${prog}»` : 'освітньої програми «______________________»';
+            const specPart = spec ? `за спеціальністю ${spec}` : 'за спеціальністю ______________________';
+            const groupPart = group ? ` (група ${group})` : '';
+
+            return `${levelText} ${progPart} ${specPart}${groupPart}`;
+        }
+
+        const POSITION_GENITIVE = {
+            'асистент': 'асистента', 'викладач': 'викладача', 'старший': 'старшого',
+            'доцент': 'доцента', 'професор': 'професора', 'завідувач': 'завідувача'
+        };
+
+        function buildTeacherSubtitleText(state) {
+            // Прибираємо зайве «кафедри» наприкінці посади й ставимо слова посади в родовий відмінок
+            const posClean = (state.tc_position || '').trim().replace(/\s+/g, ' ').replace(/\s*кафедр[аиі]\s*$/i, '').trim();
+            const posGen = posClean
+                ? posClean.split(' ').map(w => POSITION_GENITIVE[w.toLowerCase()] || w).join(' ')
+                : '';
+
+            const deptClean = (state.tc_department || '').trim().replace(/^кафедр[аиі]\s+/i, '');
+
+            return `${posGen || '______________________'} кафедри ${deptClean || '__________________________________________'}`;
+        }
+
+        /**
+         * Перемикання між ролями Студент / Викладач
+         */
+        function switchRole(newRole) {
+            activeRole = newRole;
+            saveCurrentRoleState();
+            syncFormWithState();
+            renderCriteriaForm();
+            renderVerificationChecks();
+            renderPreview();
+        }
+
+        /**
+         * Синхронізація полів форми зі станом поточної ролі
+         */
+        function syncFormWithState() {
+            const state = getCurrentState();
+
+            const btnStudent = document.getElementById('role-btn-student');
+            const btnTeacher = document.getElementById('role-btn-teacher');
+            const badge = document.getElementById('header-role-badge');
+            const passportHeading = document.getElementById('passport-heading');
+
+            const activeBtnClasses = ['border-indigo-600', 'bg-indigo-50/70', 'dark:bg-indigo-950/50', 'text-indigo-700', 'dark:text-indigo-300'];
+            const inactiveBtnClasses = ['border-slate-200', 'dark:border-slate-800', 'text-slate-600', 'dark:text-slate-400', 'hover:border-slate-300', 'dark:hover:border-slate-700'];
+
+            if (activeRole === 'student') {
+                btnStudent.classList.add(...activeBtnClasses);
+                btnStudent.classList.remove(...inactiveBtnClasses);
+                btnTeacher.classList.remove(...activeBtnClasses);
+                btnTeacher.classList.add(...inactiveBtnClasses);
+
+                badge.textContent = 'Студент';
+                passportHeading.textContent = 'Паспорт навчальної роботи';
+                document.getElementById('passport-fields-student').classList.remove('hidden');
+                document.getElementById('passport-fields-teacher').classList.add('hidden');
+
+                document.getElementById('st_name').value = state.st_name || '';
+                document.getElementById('st_eduLevel').value = state.st_eduLevel || 'Бакалавр';
+                document.getElementById('st_program').value = state.st_program || '';
+                document.getElementById('st_specialty').value = state.st_specialty || '';
+                document.getElementById('st_group').value = state.st_group || '';
+               document.getElementById('st_workType').value = state.st_workType || 'Кваліфікаційна робота';
+                const customWorkEl = document.getElementById('st_customWorkType');
+                customWorkEl.value = state.st_customWorkType || '';
+                customWorkEl.classList.toggle('hidden', state.st_workType !== 'Інше');
+                document.getElementById('st_workTitle').value = state.st_workTitle || '';
+                document.getElementById('st_discipline').value = state.st_discipline || '';
+                document.getElementById('st_supervisor').value = state.st_supervisor || '';
+                document.getElementById('st_docDate').value = state.st_docDate || '';
+            } else {
+                btnTeacher.classList.add(...activeBtnClasses);
+                btnTeacher.classList.remove(...inactiveBtnClasses);
+                btnStudent.classList.remove(...activeBtnClasses);
+                btnStudent.classList.add(...inactiveBtnClasses);
+
+                badge.textContent = 'Викладач';
+                passportHeading.textContent = 'Паспорт навчально-методичного / наукового матеріалу';
+                document.getElementById('passport-fields-teacher').classList.remove('hidden');
+                document.getElementById('passport-fields-student').classList.add('hidden');
+
+                document.getElementById('tc_name').value = state.tc_name || '';
+                document.getElementById('tc_degree').value = state.tc_degree || '';
+                document.getElementById('tc_position').value = state.tc_position || '';
+                document.getElementById('tc_department').value = state.tc_department || '';
+                document.getElementById('tc_materialType').value = state.tc_materialType || 'Стаття';
+                const tcCustom = document.getElementById('tc_customMaterialType');
+                tcCustom.value = state.tc_customMaterialType || '';
+                tcCustom.classList.toggle('hidden', state.tc_materialType !== 'Інше');
+                document.getElementById('tc_materialTitle').value = state.tc_materialTitle || '';
+                document.getElementById('tc_docDate').value = state.tc_docDate || '';
+            }
+
+            document.querySelectorAll('input[name="aiUsageMode"]').forEach(r => {
+                r.checked = (r.value === state.aiUsageMode);
+            });
+            updateModeCardsUI();
+        }
+
+        function updateModeCardsUI() {
+            const state = getCurrentState();
+            const noneCard = document.getElementById('mode-card-none');
+            const usedCard = document.getElementById('mode-card-used');
+            const criteriaSection = document.getElementById('criteria-section');
+
+            const activeClasses = ['border-indigo-600', 'bg-indigo-50/40', 'dark:bg-indigo-950/30'];
+            const inactiveClasses = ['border-slate-200', 'dark:border-slate-800', 'hover:border-slate-300', 'dark:hover:border-slate-700'];
+
+            if (state.aiUsageMode === 'none') {
+                noneCard.classList.add(...activeClasses);
+                noneCard.classList.remove(...inactiveClasses);
+                usedCard.classList.remove(...activeClasses);
+                usedCard.classList.add(...inactiveClasses);
+                criteriaSection.classList.add('hidden');
+            } else {
+                usedCard.classList.add(...activeClasses);
+                usedCard.classList.remove(...inactiveClasses);
+                noneCard.classList.remove(...activeClasses);
+                noneCard.classList.add(...inactiveClasses);
+                criteriaSection.classList.remove('hidden');
+            }
+        }
+
+        /**
+         * Рендер матриці з 5 критеріїв з нейтральною фіксацією дій
+         */
+        function renderCriteriaForm() {
+            const container = document.getElementById('criteria-list');
+            const currentState = getCurrentState();
+            const _scrollY = window.scrollY;
+            const _toolScroll = {}, _toolSearch = {};
+            document.querySelectorAll('[data-tool-list]').forEach(el => { _toolScroll[el.dataset.toolList] = el.scrollTop; });
+            document.querySelectorAll('[data-tool-search]').forEach(el => { _toolSearch[el.dataset.toolSearch] = el.value; });
+            container.innerHTML = '';
+
+            CRITERIA_DEFINITIONS.forEach((item, index) => {
+                const cState = currentState.criteria[item.id];
+                const activeSub = item.subcategories.find(x => x.id === cState.activeSubcategory) || item.subcategories[0];
+                const selectedCount = cState.selectedActions.length + cState.customActions.length;
+                const status = cState.usage === 'none' ? 'Не використовувався' : selectedCount ? `Обрано дій: ${selectedCount}` : 'Використання не визначено';
+                const card = document.createElement('div');
+                card.className = `rounded-xl border transition-all ${cState.usage === 'none' ? 'border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-950/30' : selectedCount ? 'border-indigo-500/70 bg-indigo-50/25 dark:bg-indigo-950/20' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/30'}`;
+
+                const subOptions = item.subcategories.map(sub => `<option value="${sub.id}" ${sub.id === activeSub.id ? 'selected' : ''}>${escapeHtml(sub.title)}</option>`).join('');
+                const actionChecks = activeSub.actions.map((action, actionIndex) => {
+                    const checked = cState.selectedActions.includes(action);
+                    return `<label class="flex items-start gap-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-300 ${cState.usage === 'none' ? 'opacity-50' : ''}">
+                        <input type="checkbox" data-crit-action="${item.id}" data-action-text="${escapeHtml(action)}" ${checked ? 'checked' : ''} ${cState.usage === 'none' ? 'disabled' : ''} class="mt-0.5 w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500">
+                        <span>${escapeHtml(action)}</span>
+                    </label>`;
+                }).join('');
+                const selectedItems = [
+                    ...cState.selectedActions.map((value, i) => ({ value, kind: 'preset', index: i })),
+                    ...cState.customActions.map((value, i) => ({ value, kind: 'custom', index: i }))
+                ];
+                const selectedHtml = selectedItems.length ? `<div class="space-y-1.5">${selectedItems.map(sel => `<div class="flex items-start gap-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 px-2.5 py-2 text-xs text-slate-700 dark:text-slate-200"><span class="flex-1">${escapeHtml(sel.value)}</span><button type="button" data-remove-action="${item.id}" data-remove-kind="${sel.kind}" data-remove-index="${sel.index}" class="text-slate-400 hover:text-red-500" aria-label="Видалити дію">✕</button></div>`).join('')}</div>` : `<div class="text-xs text-slate-400 italic">Поки що дії не обрано.</div>`;
+                const toolsHtml = AI_TOOLS_LIST.map(tool => `<label data-tool-option class="flex items-center gap-2 py-1 text-xs text-slate-700 dark:text-slate-300"><input type="checkbox" data-crit-tool="${item.id}" value="${escapeHtml(tool)}" ${cState.tools.includes(tool) ? 'checked' : ''} ${cState.usage === 'none' ? 'disabled' : ''} class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600"><span>${escapeHtml(tool)}</span></label>`).join('');
+                const toolBadges = cState.tools.map(tool => `<span class="inline-flex items-center gap-1 rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900 px-2 py-1 text-[11px] text-indigo-700 dark:text-indigo-300">${escapeHtml(tool)}<button type="button" data-remove-tool="${item.id}" data-tool-name="${escapeHtml(tool)}" class="ml-0.5 text-indigo-500 hover:text-red-500" aria-label="Видалити інструмент">×</button></span>`).join('');
+
+card.innerHTML = `
+                    <div class="flex items-start justify-between gap-3 p-4">
+                        <div class="flex-1 min-w-0">
+                            <div class="text-sm font-semibold text-slate-900 dark:text-white">${index + 1}. ${escapeHtml(item.title)}</div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(item.subtitle)}</div>
+                            <div class="text-[11px] mt-1 ${cState.usage === 'none' ? 'text-slate-500' : selectedCount ? 'text-indigo-600 dark:text-indigo-400' : 'text-amber-600 dark:text-amber-400'}">${status}</div>
+                        </div>
+                        <div class="shrink-0 flex flex-col items-end gap-2">
+                            <button type="button" data-crit-collapse="${item.id}" aria-expanded="${cState.expanded}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                                <span>${cState.expanded ? 'Згорнути' : 'Розгорнути'}</span>
+                                <span>${cState.expanded ? '▴' : '▾'}</span>
+                            </button>
+                            <label class="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer">
+                                <input type="checkbox" data-crit-none="${item.id}" ${cState.usage === 'none' ? 'checked' : ''} class="w-4 h-4 rounded border-slate-300 text-indigo-600">
+                                <span>Не використовувався</span>
+                            </label>
+                        </div>
+                    </div>                    <div class="${cState.expanded ? '' : 'hidden'} px-4 pb-4 border-t border-slate-200/70 dark:border-slate-800/80 space-y-3">
+                        ${cState.usage === 'none' ? '<div class="pt-3 text-[11px] text-slate-500 dark:text-slate-400">Позначка «Не використовувався» має пріоритет: збережені нижче дії та інструменти тимчасово не включаються до декларації.</div>' : ''}
+                        <div class="pt-3">
+                            <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Підкатегорія</label>
+                            <select data-crit-subcategory="${item.id}" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100" ${cState.usage === 'none' ? 'disabled' : ''}>${subOptions}</select>
+                        </div>
+                        <div class="rounded-lg border border-slate-200 dark:border-slate-700 p-3 ${cState.usage === 'none' ? 'opacity-50' : ''}">
+                            <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Оберіть виконані дії</div>
+                            ${actionChecks}
+                        </div>
+                        <div class="space-y-2">
+                            <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Обрані дії за цим критерієм</div>
+                            ${selectedHtml}
+                            <div class="flex gap-2">
+                                <input type="text" data-custom-action-input="${item.id}" placeholder="Додати власну дію..." class="min-w-0 flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100" ${cState.usage === 'none' ? 'disabled' : ''}>
+                                <button type="button" data-add-custom-action="${item.id}" class="rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 text-xs font-medium disabled:opacity-50" ${cState.usage === 'none' ? 'disabled' : ''}>Додати</button>
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">Інструменти ШІ (можна обрати декілька)</label>
+                            <div class="flex flex-wrap gap-1.5">${toolBadges || '<span class="text-[11px] text-slate-400">Інструменти не обрано</span>'}</div>
+                            <input type="search" data-tool-search="${item.id}" placeholder="Пошук інструмента..." class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100" ${cState.usage === 'none' ? 'disabled' : ''}>
+                            <div data-tool-list="${item.id}" class="grid grid-cols-2 sm:grid-cols-3 gap-x-3 max-h-36 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 p-2 ${cState.usage === 'none' ? 'opacity-50' : ''}">${toolsHtml}</div>
+                            <div class="flex gap-2">
+                                <input type="text" data-custom-tool-input="${item.id}" placeholder="Додати інший інструмент..." class="min-w-0 flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100" ${cState.usage === 'none' ? 'disabled' : ''}>
+                                <button type="button" data-add-custom-tool="${item.id}" class="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs disabled:opacity-50" ${cState.usage === 'none' ? 'disabled' : ''}>Додати</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-600 dark:text-slate-400 mb-1">Локалізація в роботі / матеріалі</label>
+                            <input type="text" data-crit-loc="${item.id}" value="${escapeHtml(cState.location)}" placeholder="Напр.: Розділ 2, п. 2.1, таблиця 3" class="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100" ${cState.usage === 'none' ? 'disabled' : ''}>
+                        </div>
+                    </div>`;
+                container.appendChild(card);
+            });
+            attachCriteriaEvents();
+            Object.entries(_toolSearch).forEach(([id, v]) => {
+                if (!v) return;
+                const el = document.querySelector(`[data-tool-search="${id}"]`);
+                if (el && !el.disabled) { el.value = v; el.dispatchEvent(new Event('input')); }
+            });
+            Object.entries(_toolScroll).forEach(([id, t]) => {
+                const el = document.querySelector(`[data-tool-list="${id}"]`);
+                if (el) el.scrollTop = t;
+            });
+            window.scrollTo(0, _scrollY);
+            updateSelectedBadge();
+        }
+
+        function attachCriteriaEvents() {
+            const state = getCurrentState();
+            document.querySelectorAll('[data-crit-collapse]').forEach(btn => btn.addEventListener('click', () => {
+                const id = btn.dataset.critCollapse; state.criteria[id].expanded = !state.criteria[id].expanded;
+                saveCurrentRoleState(); renderCriteriaForm();
+            }));
+            document.querySelectorAll('[data-crit-none]').forEach(el => el.addEventListener('change', e => {
+                const id = e.target.dataset.critNone; state.criteria[id].usage = e.target.checked ? 'none' : (state.criteria[id].selectedActions.length || state.criteria[id].customActions.length ? 'used' : '');
+                saveCurrentRoleState(); renderCriteriaForm(); renderPreview();
+            }));
+            document.querySelectorAll('[data-crit-subcategory]').forEach(el => el.addEventListener('change', e => {
+                const id = e.target.dataset.critSubcategory; state.criteria[id].activeSubcategory = e.target.value;
+                saveCurrentRoleState(); renderCriteriaForm();
+            }));
+            document.querySelectorAll('[data-crit-action]').forEach(el => el.addEventListener('change', e => {
+                const id = e.target.dataset.critAction, action = e.target.dataset.actionText, c = state.criteria[id];
+                if (e.target.checked) { if (!c.selectedActions.includes(action)) c.selectedActions.push(action); c.usage = 'used'; }
+                else { c.selectedActions = c.selectedActions.filter(x => x !== action); c.usage = (c.selectedActions.length || c.customActions.length) ? 'used' : ''; }
+                saveCurrentRoleState(); renderCriteriaForm(); renderPreview();
+            }));
+            document.querySelectorAll('[data-add-custom-action]').forEach(btn => btn.addEventListener('click', () => {
+                const id = btn.dataset.addCustomAction, input = document.querySelector(`[data-custom-action-input="${id}"]`), value = input.value.trim(), c = state.criteria[id];
+                if (!value) return; if (!c.customActions.includes(value) && !c.selectedActions.includes(value)) c.customActions.push(value); c.usage = 'used';
+                saveCurrentRoleState(); renderCriteriaForm(); renderPreview();
+            }));
+            document.querySelectorAll('[data-custom-action-input]').forEach(input => input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); document.querySelector(`[data-add-custom-action="${input.dataset.customActionInput}"]`).click(); } }));
+            document.querySelectorAll('[data-remove-action]').forEach(btn => btn.addEventListener('click', () => {
+                const critId = btn.dataset.removeAction; if (!critId || !state.criteria[critId]) return;
+                const c = state.criteria[critId], idx = Number(btn.dataset.removeIndex);
+                if (btn.dataset.removeKind === 'custom') c.customActions.splice(idx, 1); else c.selectedActions.splice(idx, 1);
+                c.usage = (c.selectedActions.length || c.customActions.length) ? 'used' : '';
+                saveCurrentRoleState(); renderCriteriaForm(); renderPreview();
+            }));
+            document.querySelectorAll('[data-crit-tool]').forEach(el => el.addEventListener('change', e => {
+                const id = e.target.dataset.critTool, tool = e.target.value, c = state.criteria[id];
+                if (e.target.checked) { if (!c.tools.includes(tool)) c.tools.push(tool); }
+                else c.tools = c.tools.filter(x => x !== tool);
+                saveCurrentRoleState(); renderCriteriaForm(); renderPreview();
+            }));
+            document.querySelectorAll('[data-remove-tool]').forEach(btn => btn.addEventListener('click', () => {
+                const id = btn.dataset.removeTool, tool = btn.dataset.toolName; state.criteria[id].tools = state.criteria[id].tools.filter(x => x !== tool);
+                saveCurrentRoleState(); renderCriteriaForm(); renderPreview();
+            }));
+            document.querySelectorAll('[data-tool-search]').forEach(input => input.addEventListener('input', () => {
+                const id = input.dataset.toolSearch, query = input.value.toLocaleLowerCase('uk');
+                document.querySelectorAll(`[data-tool-list="${id}"] [data-tool-option]`).forEach(label => label.classList.toggle('hidden', !label.textContent.toLocaleLowerCase('uk').includes(query)));
+            }));
+            document.querySelectorAll('[data-add-custom-tool]').forEach(btn => btn.addEventListener('click', () => {
+                const id = btn.dataset.addCustomTool, input = document.querySelector(`[data-custom-tool-input="${id}"]`), value = input.value.trim();
+                if (!value) return; if (!state.criteria[id].tools.includes(value)) state.criteria[id].tools.push(value);
+                saveCurrentRoleState(); renderCriteriaForm(); renderPreview();
+            }));
+            document.querySelectorAll('[data-custom-tool-input]').forEach(input => input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); document.querySelector(`[data-add-custom-tool="${input.dataset.customToolInput}"]`).click(); } }));
+            document.querySelectorAll('[data-crit-loc]').forEach(el => el.addEventListener('input', e => {
+                state.criteria[e.target.dataset.critLoc].location = e.target.value; saveCurrentRoleState(); renderPreview();
+            }));
+        }
+
+        function updateSelectedBadge() {
+            const state = getCurrentState();
+            const defined = CRITERIA_DEFINITIONS.filter(c => {
+                const item = state.criteria[c.id]; return item.usage === 'none' || item.usage === 'used' || item.selectedActions.length || item.customActions.length;
+            }).length;
+            document.getElementById('selected-count-badge').textContent = `Визначено: ${defined}/5`;
+        }
+
+        /**
+         * Рендер чекбоксів верифікації відповідно до ролі
+         */
+        const AUTHOR_ASSURANCES_NONE = [
+            'Я підтверджую, що системи штучного інтелекту не використовувалися на жодному з етапів підготовки роботи.',
+            'Я підтверджую, що під час підготовки роботи дотримувався(лася) принципів академічної доброчесності, забезпечив(ла) належне використання інформаційних джерел і достовірне відображення даних та результатів.',
+            'Я підтверджую, що відомості, наведені в цій декларації, є правдивими.',
+            'Я відповідаю за зміст і результати та усвідомлюю наслідки надання недостовірних відомостей або приховування використання ШІ, передбачені законодавством і внутрішніми документами ПУЕТ.'
+        ];
+
+        const AUTHOR_ASSURANCES = [
+            'Я підтверджую, що перевірив(ла) результати, отримані за допомогою систем штучного інтелекту, та оцінив(ла) їхню достовірність, коректність і відповідність меті роботи; наведені джерела та посилання існують і перевірені мною.',
+            'Я підтверджую, що під час підготовки роботи дотримувався(лася) принципів академічної доброчесності, а системи штучного інтелекту використовувалися лише як допоміжний засіб; основний інтелектуальний внесок належить мені.',
+            'Я підтверджую, що використовував(ла) системи штучного інтелекту з урахуванням вимог щодо авторського права, конфіденційності інформації та інших обмежень, які стосуються використаних матеріалів.',
+            'Я підтверджую, що відомості, наведені в цій декларації, є повними й правдивими, а всі випадки використання систем штучного інтелекту мною зазначено.',
+            'Я відповідаю за зміст і результати та усвідомлюю наслідки надання недостовірних відомостей або приховування використання ШІ, передбачені законодавством і внутрішніми документами ПУЕТ.'
+        ];
+
+        // Стан обов’язкових прапорців (лише в пам’яті; скидається при зміні ролі чи режиму)
+        let assuranceChecked = [];
+        let assuranceKey = null;
+
+        function allAssurancesChecked() {
+            const n = getActiveVerificationStatements().length;
+            return n > 0 && assuranceChecked.length === n && assuranceChecked.every(Boolean);
+        }
+
+        function updateExportButtons() {
+            const ok = allAssurancesChecked();
+            ['copy-btn', 'print-btn', 'docx-btn'].forEach(id => {
+                const btn = document.getElementById(id);
+                if (!btn) return;
+                btn.disabled = !ok;
+                btn.classList.toggle('opacity-50', !ok);
+                btn.classList.toggle('cursor-not-allowed', !ok);
+                btn.title = ok ? '' : 'Спершу підтвердіть усі запевнення в блоці 4';
+            });
+            let hint = document.getElementById('export-lock-hint');
+            if (!hint) {
+                hint = document.createElement('p');
+                hint.id = 'export-lock-hint';
+                hint.className = 'w-full text-xs text-amber-700 dark:text-amber-400 px-2';
+                hint.textContent = 'Копіювання, друк і завантаження розблокуються після підтвердження всіх запевнень у блоці 4.';
+                document.getElementById('toolbar').appendChild(hint);
+            }
+            hint.classList.toggle('hidden', ok);
+            hint.hidden = ok;
+        }
+
+        function guardExport() {
+            if (allAssurancesChecked()) return true;
+            showToast('Спершу позначте всі запевнення в блоці 4.');
+            return false;
+        }
+
+        function renderVerificationChecks() {
+            const statementsNow = getActiveVerificationStatements();
+            const key = `${activeRole}:${getCurrentState().aiUsageMode}`;
+            if (key !== assuranceKey || assuranceChecked.length !== statementsNow.length) {
+                assuranceKey = key;
+                assuranceChecked = statementsNow.map(() => false);
+            }
+            const container = document.getElementById('verification-checks-container');
+            container.innerHTML = `
+                <p class="text-xs text-slate-500 dark:text-slate-400">Позначте кожне запевнення — лише тоді стануть доступними копіювання, друк і завантаження. Усі пункти потрапляють до декларації.</p>
+                <div class="space-y-2.5">
+                    ${statementsNow.map((text, i) => `
+<label class="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-300 leading-snug cursor-pointer">
+                        <input type="checkbox" data-assurance="${i}" ${assuranceChecked[i] ? 'checked' : ''} class="mt-1 w-4 h-4 shrink-0 rounded border-slate-300 dark:border-slate-600 text-indigo-600 focus:ring-indigo-500">
+                        <span><strong>${i + 1}.</strong> ${escapeHtml(text)}</span>
+                    </label>`).join('')}
+                </div>`;
+            container.querySelectorAll('[data-assurance]').forEach(el => el.addEventListener('change', e => {
+                assuranceChecked[Number(e.target.dataset.assurance)] = e.target.checked;
+                updateExportButtons();
+            }));
+            updateExportButtons();
+        }
+
+        function getSelectedCriteriaData() {
+            const state = getCurrentState();
+            return CRITERIA_DEFINITIONS.map((criterion, index) => {
+                const item = state.criteria[criterion.id];
+                const actions = [...item.selectedActions, ...item.customActions];
+                let status = 'unspecified';
+                if (state.aiUsageMode === 'none' || item.usage === 'none') status = 'none';
+                else if (actions.length > 0 || item.usage === 'used') status = 'used';
+                return {
+                    id: criterion.id,
+                    number: index + 1,
+                    title: criterion.title,
+                    subtitle: criterion.subtitle,
+                    status,
+                    tools: status === 'used' ? item.tools : [],
+                    actions: status === 'used' ? actions : [],
+                    location: status === 'used' ? (item.location.trim() || '—') : '—'
+                };
+            });
+        }
+
+        
+
+function generateShortMessage() {
+    const state = getCurrentState();
+    const selected = getSelectedCriteriaData()
+        .filter(row => row.status === 'used');
+
+    let workPhrase = '';
+
+    if (activeRole === 'student') {
+        const workGen = getWorkTypeGenitive(state.st_workType);
+        const topic = buildTopicPhrase(
+            state.st_workType,
+            state.st_workTitle,
+            false
+        ).trim();
+
+        workPhrase = `Під час підготовки ${workGen} ${topic}`.trim();
+    } else {
+        const workGen = getTeacherWorkGenitive(state.tc_materialType);
+        const topic = buildTopicPhrase(
+            state.tc_materialType,
+            state.tc_materialTitle,
+            true
+        ).trim();
+
+        workPhrase = `Під час підготовки ${workGen} ${topic}`.trim();
+    }
+
+if (state.aiUsageMode === 'none') {
+    return `${workPhrase} інструменти штучного інтелекту не використовувалися.`;
+}
+
+if (selected.length === 0) {
+    return `${workPhrase} використання інструментів штучного інтелекту ще не конкретизовано.`;
+}
+
+    const actionsList = selected.map(row => {
+        const actions = row.actions
+            .map(action => action.charAt(0).toLowerCase() + action.slice(1));
+
+        let actionText = '';
+
+        if (actions.length === 1) {
+            actionText = actions[0];
+        } else if (actions.length === 2) {
+            actionText = `${actions[0]} та ${actions[1]}`;
+        } else {
+            actionText = actions.slice(0, -1).join(', ') +
+                ' та ' + actions[actions.length - 1];
+        }
+
+if (row.location && row.location !== '—') {
+    actionText += ` — ${row.location}`;
+}
+        const tools = row.tools.join(', ');
+
+        return `${actionText} (${tools})`;
+    });
+
+return `${workPhrase} використовувалися такі можливості інструментів штучного інтелекту: ` +
+    actionsList.join('; ') + '.';
+}
+
+function getActiveVerificationStatements() {
+            return (getCurrentState().aiUsageMode === 'none' ? AUTHOR_ASSURANCES_NONE : AUTHOR_ASSURANCES).slice();
+        }
+
+        /**
+         * Перевірка повноти декларації (не блокує експорт, але показує попередження над аркушем)
+         */
+        function collectIssues() {
+            const st = getCurrentState();
+            const issues = [];
+            const empty = v => !(v || '').trim();
+            if (activeRole === 'student') {
+                if (empty(st.st_name)) issues.push('Не вказано ПІБ автора.');
+                if (empty(st.st_program)) issues.push('Не вказано освітню програму.');
+                if (empty(st.st_specialty)) issues.push('Не вказано спеціальність.');
+                if (st.st_workType === 'Інше' && empty(st.st_customWorkType)) issues.push('Не вказано вид роботи.');
+                if (empty(st.st_workTitle)) issues.push('Не вказано тему / назву роботи.');
+                           } else {
+                if (empty(st.tc_name)) issues.push('Не вказано ПІБ автора.');
+                if (empty(st.tc_position)) issues.push('Не вказано посаду.');
+                if (empty(st.tc_department)) issues.push('Не вказано кафедру.');
+                if (st.tc_materialType === 'Інше' && empty(st.tc_customMaterialType)) issues.push('Не вказано вид матеріалу.');
+                if (empty(st.tc_materialTitle)) issues.push('Не вказано назву матеріалу.');
+            }
+            if (st.aiUsageMode === 'used') {
+                const rows = getSelectedCriteriaData();
+                const unspecified = rows.filter(r => r.status === 'unspecified').map(r => r.number);
+                if (unspecified.length) issues.push(`Не визначено критерії № ${unspecified.join(', ')}: оберіть дії або позначте «Не використовувався».`);
+                if (rows.every(r => r.status === 'none')) issues.push('Заявлено використання ШІ, але всі напрями позначено як «Не використовувався». Оберіть режим «ШІ не використовувався» або вкажіть дії.');
+                rows.filter(r => r.status === 'used' && !r.tools.length).forEach(r => issues.push(`Критерій № ${r.number}: не вказано інструмент ШІ.`));
+            }
+            return issues;
+        }
+
+        function renderValidation() {
+            const box = document.getElementById('validation-box');
+            if (!box) return;
+            const issues = collectIssues();
+            if (!issues.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            box.classList.remove('hidden');
+            box.innerHTML = `<div class="font-semibold mb-1">Перед поданням перевірте (${issues.length}):</div><ul class="list-disc pl-4 space-y-0.5">${issues.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ul>`;
+        }
+
+        /**
+         * Рендер попереднього перегляду аркуша А4
+         */
+        function renderPreview() {
+            const container = document.getElementById('document-preview-content');
+            const state = getCurrentState();
+
+            let headerBlockHtml = '';
+            let declarationLeadHtml = '';
+            let formattedDate = '';
+            let signatureBlockHtml = '';
+
+            if (activeRole === 'student') {
+                const authorRaw = state.st_name.trim();
+                const author = authorRaw
+                    ? `<span class="underline font-bold">${escapeHtml(authorRaw)}</span>`
+                    : '________________________________________';
+                const subtitleText = escapeHtml(buildStudentSubtitleText(state));
+                const workGen = escapeHtml(getWorkTypeGenitive(state.st_workType));
+                const tpS = getTopicParts(state.st_workType, state.st_workTitle, false);
+                const topicPart = `${escapeHtml(tpS.prefix)} «<span class="font-bold">${escapeHtml(tpS.title)}</span>»`.trim();
+                const supervisor = escapeHtml(state.st_supervisor.trim()) || '______________________________________';
+                formattedDate = formatDateUkrainian(state.st_docDate);
+
+                headerBlockHtml = `
+                    <div class="text-center mb-5">
+                        <div class="font-bold uppercase text-[13px] leading-snug mb-3">${escapeHtml(UNIVERSITY_NAME)}</div>
+                        <div class="font-bold uppercase tracking-wide text-[15px]">ДЕКЛАРАЦІЯ</div>
+                        <div class="font-bold text-[13.5px] leading-snug mt-0.5">
+                            про доброчесне використання інструментів штучного інтелекту в навчальній та науковій діяльності
+                        </div>
+                        <div class="text-[12.5px] mt-1.5 leading-snug">
+                            ${subtitleText}
+                        </div>
+                    </div>
+                `;
+
+                declarationLeadHtml = state.aiUsageMode === 'used'
+                    ? `<p class="indent-8 text-justify mb-3.5 leading-relaxed">
+                        Я, ${author} (автор), цим декларую, що під час підготовки ${workGen} ${topicPart} інструменти штучного інтелекту (ШІ) використовувалися виключно як допоміжний засіб у межах, дозволених нормами академічної доброчесності, за такими напрямами:
+                       </p>`
+                    : `<p class="indent-8 text-justify mb-4 leading-relaxed">
+                        Я, ${author} (автор), цим декларую, що під час підготовки ${workGen} ${topicPart} інструменти штучного інтелекту (ШІ) не застосовувалися; усі структурні елементи, текст, розрахунки та ілюстративні матеріали виконані мною самостійно.
+                       </p>`;
+
+                signatureBlockHtml = `
+                    <div class="mt-8 pt-4 space-y-6 text-[13px]">
+                        <div class="flex justify-between items-end">
+                            <div>Дата: <span class="underline">${formattedDate}</span></div>
+                            <div class="text-right">
+                                <div>___________________ / <span>${escapeHtml(authorRaw) || '________________'}</span> /</div>
+                                <div class="text-[10.5px] text-gray-600 pr-6">(підпис, прізвище та ініціали автора)</div>
+                            </div>
+                        </div>
+
+                                                ${state.st_supervisor.trim() ? `
+                        <div class="flex justify-between items-end pt-3 border-t border-dashed border-gray-300">
+                            <div class="font-bold">Ознайомлено:</div>
+                            <div class="text-right">
+                                <div>___________________ / <span>${supervisor}</span> /</div>
+                                <div class="text-[10.5px] text-gray-600 pr-4">(підпис наукового керівника)</div>
+                            </div>
+                        </div>` : ''}
+                    </div>
+                `;
+            } else {
+                const authorRaw = state.tc_name.trim();
+                const author = authorRaw
+                    ? `<span class="underline font-bold">${escapeHtml(authorRaw)}</span>`
+                    : '________________________________________';
+                const subtitleText = escapeHtml(buildTeacherSubtitleText(state));
+const matGen = escapeHtml(getTeacherWorkGenitive(state.tc_materialType));
+                const tpT = getTopicParts(state.tc_materialType, state.tc_materialTitle, true);
+                const topicPart = `${escapeHtml(tpT.prefix)} «<span class="font-bold">${escapeHtml(tpT.title)}</span>»`.trim();
+                formattedDate = formatDateUkrainian(state.tc_docDate);
+
+                headerBlockHtml = `
+                    <div class="text-center mb-5">
+                        <div class="font-bold uppercase text-[13px] leading-snug mb-3">${escapeHtml(UNIVERSITY_NAME)}</div>
+                        <div class="font-bold uppercase tracking-wide text-[15px]">ДЕКЛАРАЦІЯ</div>
+                        <div class="font-bold text-[13.5px] leading-snug mt-0.5">
+                            про доброчесне використання інструментів штучного інтелекту в освітній та науковій діяльності
+                        </div>
+                        <div class="text-[12.5px] mt-1.5 leading-snug">
+                            ${subtitleText}
+                        </div>
+                    </div>
+                `;
+
+                declarationLeadHtml = state.aiUsageMode === 'used'
+                    ? `<p class="indent-8 text-justify mb-3.5 leading-relaxed">
+                        Я, ${author} (автор), цим декларую, що під час підготовки ${matGen} ${topicPart} інструменти штучного інтелекту (ШІ) використовувалися виключно як допоміжний засіб у межах, дозволених нормами академічної доброчесності, за такими напрямами:
+                       </p>`
+                    : `<p class="indent-8 text-justify mb-4 leading-relaxed">
+                        Я, ${author} (автор), цим декларую, що під час підготовки ${matGen} ${topicPart} інструменти штучного інтелекту (ШІ) не застосовувалися; матеріал підготовлено мною самостійно з дотриманням норм академічної доброчесності.
+                       </p>`;
+
+                const degreeSuffix = (state.tc_degree || '').trim() ? `, ${escapeHtml(state.tc_degree.trim())}` : '';
+                signatureBlockHtml = `
+                    <div class="mt-10 pt-4 text-[13px]">
+                        <div class="flex justify-between items-end">
+                            <div>Дата: <span class="underline">${formattedDate}</span></div>
+                            <div class="text-right">
+                                <div>___________________ / <span>${escapeHtml(authorRaw) || '________________'}${degreeSuffix}</span> /</div>
+                                <div class="text-[10.5px] text-gray-600 pr-6">(підпис, ПІБ автора, науковий ступінь, вчене звання)</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const selected = getSelectedCriteriaData();
+            const tableRows = selected.map(row => {
+                const toolText = row.status === 'none' ? 'Не використовувався' : row.status === 'unspecified' ? 'Не зазначено' : row.tools.length ? row.tools.map(escapeHtml).join(', ') : 'Не зазначено';
+                const actionText = row.status === 'none' ? 'Не використовувався' : row.status === 'unspecified' ? 'Не зазначено' : row.actions.length ? `<ul class="list-disc pl-4 space-y-0.5">${row.actions.map(action => `<li>${escapeHtml(action)}</li>`).join('')}</ul>` : 'Дію не конкретизовано';
+                const locationText = row.status === 'used' ? escapeHtml(row.location) : '—';
+                return `<tr>
+                    <td class="border border-black p-1.5 align-top"><strong>${row.number}. ${escapeHtml(row.title)}</strong><br><span class="text-[10.5px] text-gray-700">(${escapeHtml(row.subtitle)})</span></td>
+                    <td class="border border-black p-1.5 align-top">${toolText}</td>
+                    <td class="border border-black p-1.5 align-top text-[10.5px]">${actionText}</td>
+                    <td class="border border-black p-1.5 align-top text-center">${locationText}</td>
+                </tr>`;
+            }).join('');
+
+            const criteriaTableHtml = `
+                <table class="w-full border-collapse border border-black text-[11.5px] mb-2">
+                    <thead><tr class="bg-gray-100">
+                        <th class="border border-black p-1.5 text-left w-[29%]">Напрям / Критерій</th>
+                        <th class="border border-black p-1.5 text-left w-[16%]">Інструмент ШІ</th>
+                        <th class="border border-black p-1.5 text-left w-[40%]">Характер застосування та внесок автора</th>
+                        <th class="border border-black p-1.5 text-center w-[15%]">Локалізація</th>
+                    </tr></thead><tbody>${tableRows}</tbody>
+                </table>
+                ${selected.every(r => r.status !== 'unspecified') ? '<p class="text-[10.5px] italic text-gray-700 mb-3">*Для кожного критерію зазначено використання ШІ або підтверджено його невикористання.</p>' : ''}`;
+
+            const statements = getActiveVerificationStatements();
+            const statementsHtml = `
+                <div class="mt-3 mb-4 text-[12.5px]">
+                    <div class="font-bold mb-1">Запевнення автора та відповідальність за результати роботи:</div>
+                    <ol class="list-decimal pl-5 space-y-1 text-justify">${statements.map(text => `<li>${escapeHtml(text)}</li>`).join('')}</ol>
+                </div>`;
+
+            container.innerHTML = `
+                ${headerBlockHtml}
+                ${declarationLeadHtml}
+                ${criteriaTableHtml}
+                ${statementsHtml}
+                ${signatureBlockHtml}
+            `;
+            renderValidation();
+        }
+
+        /**
+         * Генерація текстової версії для копіювання в буфер обміну
+         */
+        function generatePlainText() {
+            const state = getCurrentState();
+            let text = '';
+
+            if (activeRole === 'student') {
+                const author = state.st_name.trim() || '________________________________________';
+                const subtitle = buildStudentSubtitleText(state);
+                const workGen = getWorkTypeGenitive(state.st_workType);
+                text += `${UNIVERSITY_NAME.toUpperCase()}\n\nДЕКЛАРАЦІЯ\nпро доброчесне використання інструментів штучного інтелекту в навчальній та науковій діяльності\n`;
+                text += `${subtitle}\n\n`;
+
+                if (state.aiUsageMode === 'used') {
+                    text += `Я, ${author} (автор), цим декларую, що під час підготовки ${workGen} ${buildTopicPhrase(state.st_workType, state.st_workTitle, false).trim()} інструменти штучного інтелекту (ШІ) використовувалися виключно як допоміжний засіб у межах, дозволених нормами академічної доброчесності, за такими напрямами:\n\n`;
+                } else {
+                    text += `Я, ${author} (автор), цим декларую, що під час підготовки ${workGen} ${buildTopicPhrase(state.st_workType, state.st_workTitle, false).trim()} інструменти штучного інтелекту (ШІ) не застосовувалися; усі структурні елементи, текст, розрахунки та ілюстративні матеріали виконані мною самостійно.\n\n`;
+                }
+            } else {
+                const author = state.tc_name.trim() || '________________________________________';
+                const subtitle = buildTeacherSubtitleText(state);
+                const matGen = getTeacherWorkGenitive(state.tc_materialType);
+                text += `${UNIVERSITY_NAME.toUpperCase()}\n\nДЕКЛАРАЦІЯ\nпро доброчесне використання інструментів штучного інтелекту в освітній та науковій діяльності\n`;
+                text += `${subtitle}\n\n`;
+
+                if (state.aiUsageMode === 'used') {
+                    text += `Я, ${author} (автор), цим декларую, що під час підготовки ${matGen} ${buildTopicPhrase(state.tc_materialType, state.tc_materialTitle, true).trim()} інструменти штучного інтелекту (ШІ) використовувалися виключно як допоміжний засіб у межах, дозволених нормами академічної доброчесності, за такими напрямами:\n\n`;
+                } else {
+                    text += `Я, ${author} (автор), цим декларую, що під час підготовки ${matGen} ${buildTopicPhrase(state.tc_materialType, state.tc_materialTitle, true).trim()} інструменти штучного інтелекту (ШІ) не застосовувалися; матеріал підготовлено мною самостійно з дотриманням норм академічної доброчесності.\n\n`;
+                }
+            }
+
+            const selected = getSelectedCriteriaData();
+            text += `НАПРЯМИ ЗАСТОСУВАННЯ ШІ:\n`;
+            selected.forEach(row => {
+                text += `${row.number}. ${row.title}\n`;
+                if (row.status === 'none') {
+                    text += `   - Інструменти ШІ: Не використовувався\n   - Характер застосування та внесок автора: Не використовувався\n   - Локалізація: —\n\n`;
+                } else if (row.status === 'unspecified') {
+                    text += `   - Інструменти ШІ: Не зазначено\n   - Характер застосування та внесок автора: Не зазначено\n   - Локалізація: —\n\n`;
+                } else {
+                    text += `   - Інструменти ШІ: ${row.tools.join(', ') || 'Не зазначено'}\n`;
+                    text += `   - Характер застосування та внесок автора:\n${row.actions.map(action => `      • ${action}`).join('\n')}\n`;
+                    text += `   - Локалізація: ${row.location}\n\n`;
+                }
+            });
+
+            text += `ЗАПЕВНЕННЯ АВТОРА ТА ВІДПОВІДАЛЬНІСТЬ ЗА РЕЗУЛЬТАТИ РОБОТИ:\n`;
+            getActiveVerificationStatements().forEach((statement, index) => { text += `${index + 1}. ${statement}\n`; });
+            text += `\n`;
+
+            if (activeRole === 'student') {
+                text += `Дата: ${formatDateUkrainian(state.st_docDate)}\n`;
+                                text += `Підпис автора: ___________________ / ${state.st_name.trim() || '________________'} /`;
+                if (state.st_supervisor.trim()) {
+                    text += `\nОзнайомлено (науковий керівник): ___________________ / ${state.st_supervisor.trim()} /`;
+                }
+            } else {
+                text += `Дата: ${formatDateUkrainian(state.tc_docDate)}\n`;
+                text += `Підпис автора: ___________________ / ${state.tc_name.trim() || '________________'}${(state.tc_degree || '').trim() ? ', ' + state.tc_degree.trim() : ''} /`;
+            }
+
+            return text;
+        }
+
+        async function copyDeclarationText() {
+            const text = generatePlainText();
+            let ok = false;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                    ok = true;
+                }
+            } catch (err) { ok = false; }
+            if (!ok) {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+                document.body.removeChild(textarea);
+            }
+            const warn = collectIssues().length ? ' Увага: у декларації є зауваження.' : '';
+            showToast(ok ? 'Текст декларації скопійовано в буфер обміну!' + warn : 'Не вдалося скопіювати текст');
+        }
+
+        /**
+         * Експорт у файл .DOCX (Times New Roman 14 pt)
+         */
+        async function downloadDocxFile() {
+            if (typeof window.docx === 'undefined') {
+                showToast('Бібліотека DOCX ще завантажується. Спробуйте за секунду.');
+                return;
+            }
+
+            const {
+                Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+                WidthType, AlignmentType, BorderStyle, ShadingType, UnderlineType
+            } = window.docx;
+
+            const state = getCurrentState();
+            const mainFont = { font: 'Times New Roman', size: 28 }; // 14 pt
+            const subtitleFont = { font: 'Times New Roman', size: 26 }; // 13 pt
+            const tableFont = { font: 'Times New Roman', size: 24 }; // 12 pt
+            const noteFont = { font: 'Times New Roman', size: 20 }; // 10 pt
+
+            const cellBorders = {
+                top: { style: BorderStyle.SINGLE, size: 6, color: '000000' },
+                bottom: { style: BorderStyle.SINGLE, size: 6, color: '000000' },
+                left: { style: BorderStyle.SINGLE, size: 6, color: '000000' },
+                right: { style: BorderStyle.SINGLE, size: 6, color: '000000' }
+            };
+
+            const isStudent = activeRole === 'student';
+            const titleSecondLine = isStudent
+                ? 'про доброчесне використання інструментів штучного інтелекту в навчальній та науковій діяльності'
+                : 'про доброчесне використання інструментів штучного інтелекту в освітній та науковій діяльності';
+            const subtitleLine = isStudent
+                ? buildStudentSubtitleText(state)
+                : buildTeacherSubtitleText(state);
+
+            const authorRaw = isStudent ? state.st_name.trim() : state.tc_name.trim();
+            const workGen = isStudent
+                ? getWorkTypeGenitive(state.st_workType)
+                : getTeacherWorkGenitive(state.tc_materialType);
+const rawTitleForDocx = isStudent ? state.st_workTitle : state.tc_materialTitle;
+            const typeForDocx = isStudent ? state.st_workType : state.tc_materialType;
+            const tpD = getTopicParts(typeForDocx, rawTitleForDocx, !isStudent);
+            const prefixText = tpD.prefix;
+            const titleText = tpD.title;
+
+            const authorRuns = authorRaw
+                ? [new TextRun({ text: authorRaw, bold: true, underline: { type: UnderlineType.SINGLE }, ...mainFont })]
+                : [new TextRun({ text: '________________________________________', ...mainFont })];
+
+            const degreeSuffix = (!isStudent && (state.tc_degree || '').trim()) ? `, ${state.tc_degree.trim()}` : '';
+            const signName = (authorRaw || '________________') + degreeSuffix;
+
+            const leadEnding = state.aiUsageMode === 'used'
+                ? '» інструменти штучного інтелекту (ШІ) використовувалися виключно як допоміжний засіб у межах, дозволених нормами академічної доброчесності, за такими напрямами:'
+                : (isStudent
+                    ? '» інструменти штучного інтелекту (ШІ) не застосовувалися; усі структурні елементи, текст, розрахунки та ілюстративні матеріали виконані мною самостійно.'
+                    : '» інструменти штучного інтелекту (ШІ) не застосовувалися; матеріал підготовлено мною самостійно з дотриманням норм академічної доброчесності.');
+
+            const children = [
+                new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { after: 200 },
+                    children: [new TextRun({ text: UNIVERSITY_NAME.toUpperCase(), bold: true, ...subtitleFont })]
+                }),
+                new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { after: 40 },
+                    children: [new TextRun({ text: 'ДЕКЛАРАЦІЯ', bold: true, font: 'Times New Roman', size: 30 })]
+                }),
+                new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { after: 80 },
+                    children: [new TextRun({ text: titleSecondLine, bold: true, ...mainFont })]
+                }),
+                new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { after: 240 },
+                    children: [new TextRun({ text: subtitleLine, ...subtitleFont })]
+                }),
+                new Paragraph({
+                    alignment: AlignmentType.JUSTIFIED,
+                    indent: { firstLine: 720 },
+                    spacing: { after: 200, line: 340 },
+                    children: [
+                        new TextRun({ text: 'Я, ', ...mainFont }),
+                        ...authorRuns,
+                        new TextRun({ text: ` (автор), цим декларую, що під час підготовки ${workGen}${prefixText} «`, ...mainFont }),
+                        new TextRun({ text: titleText, bold: true, ...mainFont }),
+                        new TextRun({ text: leadEnding, ...mainFont })
+                    ]
+                })
+            ];
+            const headerRow = new TableRow({
+                tableHeader: true,
+                children: [
+                    new TableCell({ width: { size: 2800, type: WidthType.DXA }, borders: cellBorders, shading: { fill: 'F3F4F6', type: ShadingType.CLEAR }, children: [new Paragraph({ children: [new TextRun({ text: 'Напрям / Критерій', bold: true, ...tableFont })] })] }),
+                    new TableCell({ width: { size: 1550, type: WidthType.DXA }, borders: cellBorders, shading: { fill: 'F3F4F6', type: ShadingType.CLEAR }, children: [new Paragraph({ children: [new TextRun({ text: 'Інструмент ШІ', bold: true, ...tableFont })] })] }),
+                    new TableCell({ width: { size: 3850, type: WidthType.DXA }, borders: cellBorders, shading: { fill: 'F3F4F6', type: ShadingType.CLEAR }, children: [new Paragraph({ children: [new TextRun({ text: 'Характер застосування та внесок автора', bold: true, ...tableFont })] })] }),
+                    new TableCell({ width: { size: 1438, type: WidthType.DXA }, borders: cellBorders, shading: { fill: 'F3F4F6', type: ShadingType.CLEAR }, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Локалізація', bold: true, ...tableFont })] })] })
+                ]
+            });
+            const actionFont = { font: 'Times New Roman', size: 21 }; // 10,5 pt лише для переліку дій у третій колонці
+            const selected = getSelectedCriteriaData();
+            const dataRows = selected.map(row => {
+                const noUse = row.status === 'none';
+                const unspecified = row.status === 'unspecified';
+                const toolText = noUse ? 'Не використовувався' : unspecified ? 'Не зазначено' : (row.tools.join(', ') || 'Не зазначено');
+                const actionParagraphs = noUse || unspecified || !row.actions.length
+                    ? [new Paragraph({ children: [new TextRun({ text: noUse ? 'Не використовувався' : unspecified ? 'Не зазначено' : 'Дію не конкретизовано', ...actionFont })] })]
+                    : row.actions.map(action => new Paragraph({ bullet: { level: 0 }, spacing: { after: 30 }, children: [new TextRun({ text: action, ...actionFont })] }));
+                return new TableRow({ children: [
+                    new TableCell({ width: { size: 2800, type: WidthType.DXA }, borders: cellBorders, children: [
+                        new Paragraph({ children: [new TextRun({ text: `${row.number}. ${row.title}`, bold: true, ...tableFont })] }),
+                        new Paragraph({ children: [new TextRun({ text: `(${row.subtitle})`, ...noteFont, color: '4B5563' })] })
+                    ] }),
+                    new TableCell({ width: { size: 1550, type: WidthType.DXA }, borders: cellBorders, children: [new Paragraph({ children: [new TextRun({ text: toolText, ...tableFont })] })] }),
+                    new TableCell({ width: { size: 3850, type: WidthType.DXA }, borders: cellBorders, children: actionParagraphs }),
+                    new TableCell({ width: { size: 1438, type: WidthType.DXA }, borders: cellBorders, children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: row.status === 'used' ? row.location : '—', ...tableFont })] })] })
+                ] });
+            });
+            children.push(
+                new Table({ width: { size: 9638, type: WidthType.DXA }, columnWidths: [2800, 1550, 3850, 1438], rows: [headerRow, ...dataRows] }),
+                (selected.every(r => r.status !== 'unspecified')
+                    ? new Paragraph({ spacing: { before: 80, after: 180 }, children: [new TextRun({ text: '*Для кожного критерію зазначено використання ШІ або підтверджено його невикористання.', italics: true, ...noteFont })] })
+                    : new Paragraph({ spacing: { after: 180 }, children: [] }))
+            );
+
+            const statements = getActiveVerificationStatements();
+            children.push(new Paragraph({ spacing: { before: 80, after: 80 }, children: [new TextRun({ text: 'Запевнення автора та відповідальність за результати роботи:', bold: true, ...mainFont })] }));
+            statements.forEach((st, index) => {
+                children.push(new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 60 }, children: [new TextRun({ text: `${index + 1}. ${st}`, ...tableFont })] }));
+            });
+
+            const formattedDate = formatDateUkrainian(isStudent ? state.st_docDate : state.tc_docDate);
+            const captionText = isStudent ? '(підпис, прізвище та ініціали автора)' : '(підпис, ПІБ автора, науковий ступінь, вчене звання)';
+            children.push(
+                new Paragraph({
+                    spacing: { before: 360, after: 40 },
+                    children: [
+                        new TextRun({ text: `Дата: ${formattedDate}        `, ...mainFont }),
+                        new TextRun({ text: `Підпис автора: ______________ / ${signName} /`, ...mainFont })
+                    ]
+                }),
+                new Paragraph({ alignment: AlignmentType.RIGHT, spacing: { after: 220 }, children: [new TextRun({ text: captionText, ...noteFont })] })
+            );
+            if (isStudent && state.st_supervisor.trim()) {
+                children.push(            
+                    new Paragraph({
+                        spacing: { before: 120, after: 40 },
+                        children: [
+                            new TextRun({ text: 'Ознайомлено (науковий керівник): ', bold: true, ...tableFont }),
+                            new TextRun({ text: `______________ / ${state.st_supervisor.trim() || '________________'} /`, ...tableFont })
+                        ]
+                    }),
+                    new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: '(підпис наукового керівника)', ...noteFont })] })
+                );
+            }
+
+            const doc = new Document({
+                sections: [{
+                    properties: {
+                        page: {
+                            size: { width: 11906, height: 16838 },
+                            margin: { top: 1134, right: 567, bottom: 1134, left: 1701 }
+                        }
+                    },
+                    children
+                }]
+            });
+
+            try {
+                const blob = await Packer.toBlob(doc);
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const roleLabel = isStudent ? 'Студент' : 'Викладач';
+                const surname = (authorRaw.split(' ')[0] || roleLabel).replace(/[\\/:*?"<>|]/g, '_');
+                a.href = url;
+                a.download = `Декларація_ШІ_${roleLabel}_${surname}.docx`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast(`Файл Декларація_ШІ_${roleLabel}_${surname}.docx завантажено!` + (collectIssues().length ? ' Увага: у декларації є зауваження.' : ''));
+            } catch (err) {
+                console.error('Помилка генерації DOCX:', err);
+                showToast('Виникла помилка під час створення файлу .DOCX');
+            }
+        }
+
+        function initApp() {
+            try { lucide.createIcons(); } catch (e) { console.warn('Іконки не завантажено (немає доступу до CDN):', e); }
+            initTheme();
+
+            // Role Switcher Listeners
+            document.getElementById('role-btn-student').addEventListener('click', () => switchRole('student'));
+            document.getElementById('role-btn-teacher').addEventListener('click', () => switchRole('teacher'));
+
+            // Student Passport Listeners
+const stFieldIds = ['st_name', 'st_eduLevel', 'st_program', 'st_specialty', 'st_group', 'st_workType', 'st_customWorkType', 'st_workTitle', 'st_discipline', 'st_supervisor', 'st_docDate'];
+            stFieldIds.forEach(id => {
+                const el = document.getElementById(id);
+                const evt = el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input';
+                el.addEventListener(evt, (e) => {
+                    drafts.student[id] = e.target.value;
+                    if (id === 'st_docDate') drafts.student.docDateManual = true;
+                    if (id === 'st_workType') {
+                        document.getElementById('st_customWorkType').classList.toggle('hidden', e.target.value !== 'Інше');
+                    }
+                    saveCurrentRoleState();
+                    renderPreview();
+                });
+            });
+
+            // Teacher Passport Listeners
+            const tcFieldIds = ['tc_name', 'tc_degree', 'tc_position', 'tc_department', 'tc_materialType', 'tc_customMaterialType', 'tc_materialTitle', 'tc_docDate'];
+            tcFieldIds.forEach(id => {
+                const el = document.getElementById(id);
+                const evt = el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input';
+                el.addEventListener(evt, (e) => {
+                    drafts.teacher[id] = e.target.value;
+                    if (id === 'tc_docDate') drafts.teacher.docDateManual = true;
+                    if (id === 'tc_materialType') {
+                        document.getElementById('tc_customMaterialType').classList.toggle('hidden', e.target.value !== 'Інше');
+                    }
+                    saveCurrentRoleState();
+                    renderPreview();
+                });
+            });
+
+            // AI Usage Mode Listeners
+            document.querySelectorAll('input[name="aiUsageMode"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    getCurrentState().aiUsageMode = e.target.value;
+                    renderVerificationChecks();
+                    saveCurrentRoleState();
+                    updateModeCardsUI();
+                    renderPreview();
+                });
+            });
+
+            // Export & Actions
+            document.getElementById('copy-btn').addEventListener('click', () => { if (guardExport()) copyDeclarationText(); });
+            document.getElementById('print-btn').addEventListener('click', () => { if (guardExport()) window.print(); });
+            document.getElementById('docx-btn').addEventListener('click', () => { if (guardExport()) downloadDocxFile(); });
+document.getElementById('short-message-btn').addEventListener('click', () => {
+    const panel = document.getElementById('short-message-panel');
+    document.getElementById('short-message-output').value = generateShortMessage();
+    panel.classList.remove('hidden');
+});
+
+document.getElementById('short-message-close').addEventListener('click', () => {
+    document.getElementById('short-message-panel').classList.add('hidden');
+});
+document.getElementById('short-message-copy').addEventListener('click', async () => {
+    const text = document.getElementById('short-message-output').value;
+    let ok = false;
+
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+        }
+    } catch (err) { ok = false; }
+
+    if (!ok) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+        document.body.removeChild(textarea);
+    }
+
+    showToast(ok ? 'Коротке повідомлення скопійовано!' : 'Не вдалося скопіювати текст');
+});
+
+            // Reset Modal (clears only active role's draft)
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('reset-btn').addEventListener('click', () => {
+                const roleTitle = activeRole === 'student' ? 'Студент' : 'Викладач';
+                document.getElementById('modal-description').textContent =
+                    `Усі введені поля та обрані критерії для ролі «${roleTitle}» будуть скинуті. Чернетка іншої ролі залишиться збереженою.`;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            });
+            document.getElementById('modal-cancel').addEventListener('click', () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            });
+            document.getElementById('modal-confirm').addEventListener('click', () => {
+                drafts[activeRole] = getDefaultRoleState(activeRole);
+                assuranceKey = null;
+                saveCurrentRoleState();
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                syncFormWithState();
+                renderCriteriaForm();
+                renderVerificationChecks();
+                renderPreview();
+                showToast('Форму поточної ролі очищено');
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !modal.classList.contains('hidden')) document.getElementById('modal-cancel').click();
+            });
+
+            // Initial render
+            syncFormWithState();
+            renderCriteriaForm();
+            renderVerificationChecks();
+            renderPreview();
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
