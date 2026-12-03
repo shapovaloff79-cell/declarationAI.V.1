@@ -1898,7 +1898,30 @@ document.getElementById('short-message-copy').addEventListener('click', async ()
             renderPreview();
         }
 
-        window.addEventListener('DOMContentLoaded', initApp);
-    </script>
+        window.addEventListener('DOMContentLoaded', function () {
+    const params = new URLSearchParams(window.location.search);
+
+    const pib = (params.get('pib') || '').trim();
+    const group = (params.get('group') || '').trim();
+    const course = (params.get('course') || '').trim();
+
+    function setFieldValue(fieldId, value) {
+      if (!value) return;
+      const el = document.getElementById(fieldId);
+      if (!el) return;
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    if (activeRole === 'student') {
+      setFieldValue('st_name', pib);
+      setFieldValue('st_group', group);
+      setFieldValue('st_discipline', course);
+    } else {
+      setFieldValue('tc_name', pib);
+      setFieldValue('tc_materialTitle', course);
+    }
+  });
+</script>
 </body>
 </html>
